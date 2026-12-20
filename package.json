@@ -1,7 +1,8 @@
 {
   "name": "chartjs-crypto-live",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Real-time crypto order book depth, mid-price stream, and 10-exchange spread dashboard built with Chart.js v4 and TypeScript.",
+  "author": "harbourlark",
   "type": "module",
   "license": "MIT",
   "bin": {
@@ -9,16 +10,31 @@
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",
-    "smoke": "node dist/smoke.js"
+    "smoke": "node dist/smoke.js",
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
   "keywords": [
     "chartjs",
     "chart.js",
     "hyperliquid",
+    "hyperliquid-api",
+    "hyperliquid-sdk",
+    "hyperliquid-typescript-sdk",
+    "hyperliquid-javascript-sdk",
+    "binance-api",
+    "binance-typescript-sdk",
+    "crypto-exchange-api",
     "orderbook",
     "depth-chart",
     "crypto",
@@ -29,7 +45,12 @@
     "binance",
     "bybit",
     "okx",
-    "kraken"
+    "bitget",
+    "kucoin",
+    "gateio",
+    "coinbase",
+    "kraken",
+    "htx"
   ],
   "engines": {
     "node": ">=20.0.0"
@@ -52,7 +73,11 @@
   },
   "files": [
     "dist",
-    "public"
+    "public",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CHANGELOG.md"
   ],
   "repository": {
     "type": "git",

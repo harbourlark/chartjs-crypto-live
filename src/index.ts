@@ -4,6 +4,7 @@ export {
   fetchExchangeOrderBook,
   fetchAllExchangeDepths,
   normaliseBaseAsset,
+  tryNormaliseBaseAsset,
   isExchangeId,
 } from './exchanges.js';
 export { startServer, type ServerOptions, type RunningServer } from './server.js';
