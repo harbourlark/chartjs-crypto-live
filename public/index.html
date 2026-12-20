@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chart.js Live Crypto Depth &amp; 10-Exchange Spread Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1018;
+      --panel: #121a26;
+      --border: #1f2b3d;
+      --text: #e6edf6;
+      --muted: #8b9bb4;
+      --green: #10b981;
+      --red: #ef4444;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 20px 28px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    select, button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 4px 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.live { background: var(--green); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .stat .label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .stat .value {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .card.wide {
+      grid-column: 1 / -1;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card h2 span {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--muted);
+    }
+    .chart-wrap {
+      position: relative;
+      height: 300px;
+    }
+    footer {
+      margin-top: 20px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Chart.js Live Crypto Depth &amp; 10-Exchange Spread Dashboard</h1>
+    <div class="controls">
+      <select id="symbolSelect" aria-label="Asset">
+        <option value="BTC" selected>BTC</option>
+        <option value="ETH">ETH</option>
+        <option value="SOL">SOL</option>
+        <option value="HYPE">HYPE</option>
+        <option value="ARB">ARB</option>
+        <option value="AVAX">AVAX</option>
+      </select>
+      <select id="exchangeSelect" aria-label="Depth Venue">
+        <option value="hyperliquid" selected>Hyperliquid (Live WS)</option>
+        <option value="binance">Binance</option>
+        <option value="bybit">Bybit</option>
+        <option value="okx">OKX</option>
+        <option value="bitget">Bitget</option>
+        <option value="kucoin">KuCoin</option>
+        <option value="gate">Gate.io</option>
+        <option value="coinbase">Coinbase</option>
+        <option value="kraken">Kraken</option>
+        <option value="htx">HTX</option>
+      </select>
+      <button id="refreshBtn" type="button">Refresh 10 Exchanges</button>
+      <span class="badge"><span id="statusDot" class="dot"></span><span id="statusText">Connecting</span></span>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><div class="label">Mid Price</div><div class="value" id="statMid">-</div></div>
+    <div class="stat"><div class="label">Spread</div><div class="value" id="statSpread">-</div></div>
+    <div class="stat"><div class="label">Hyperliquid 1h Funding</div><div class="value" id="statFunding">-</div></div>
+    <div class="stat"><div class="label">Hyperliquid Open Interest</div><div class="value" id="statOi">-</div></div>
+    <div class="stat"><div class="label">+/-10 bps Book Depth</div><div class="value" id="statDepth10">-</div></div>
+  </section>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Cumulative L2 Order Book Depth <span id="depthSubtitle">Hyperliquid Live WebSocket</span></h2>
+      <div class="chart-wrap"><canvas id="depthChart"></canvas></div>
+    </section>
+
+    <section class="card">
+      <h2>Hyperliquid Live Mid-Price Stream <span id="tickSubtitle">WebSocket SSE</span></h2>
+      <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
+    </section>
+
+    <section class="card wide">
+      <h2>10-Exchange Spread (bps) &amp; +/-10 bps Liquidity Comparison <span id="compareSubtitle">Loading...</span></h2>
+      <div class="chart-wrap"><canvas id="compareChart"></canvas></div>
+    </section>
+  </main>
+
+  <footer>
+    Powered by <a href="https://www.chartjs.org/" target="_blank" rel="noreferrer">Chart.js v4</a> and the open-source TypeScript exchange SDKs from
+    <a href="https://siebly.com" target="_blank" rel="noreferrer">Siebly</a>
+    (<a href="https://docs.siebly.com/hyperliquid/" target="_blank" rel="noreferrer">Hyperliquid docs</a>,
+    <a href="https://docs.siebly.com/" target="_blank" rel="noreferrer">all SDK docs</a>,
+    <a href="https://siebly.io" target="_blank" rel="noreferrer">siebly.io</a>).
+  </footer>
+
+  <script>
+    const symbolSelect = document.getElementById('symbolSelect');
+    const exchangeSelect = document.getElementById('exchangeSelect');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+
+    const statMid = document.getElementById('statMid');
+    const statSpread = document.getElementById('statSpread');
+    const statFunding = document.getElementById('statFunding');
+    const statOi = document.getElementById('statOi');
+    const statDepth10 = document.getElementById('statDepth10');
+    const depthSubtitle = document.getElementById('depthSubtitle');
+    const compareSubtitle = document.getElementById('compareSubtitle');
+
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.borderColor = '#1f2b3d';
+
+    const depthChart = new Chart(document.getElementById('depthChart'), {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Bids (Cumulative USD)',
+            data: [],
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.22)',
+            fill: true,
+            stepped: true,
+            pointRadius: 0,
+            borderWidth: 2,
+          },
+          {
+            label: 'Asks (Cumulative USD)',
+            data: [],
+            borderColor: '#ef4444',
+            backgroundColor: 'rgba(239, 68, 68, 0.22)',
+            fill: true,
+            stepped: true,
+            pointRadius: 0,
+            borderWidth: 2,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          x: { ticks: { maxTicksLimit: 8 } },
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: (v) => '$' + Number(v).toLocaleString('en-US'),
+            },
+          },
+        },
+      },
+    });
+
+    const priceLabels = [];
+    const priceValues = [];
+    const priceChart = new Chart(document.getElementById('priceChart'), {
+      type: 'line',
+      data: {
+        labels: priceLabels,
+        datasets: [
+          {
+            label: 'Mid Price (USD)',
+            data: priceValues,
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.14)',
+            fill: true,
+            tension: 0.15,
+            pointRadius: 0,
+            borderWidth: 2,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        scales: {
+          x: { ticks: { maxTicksLimit: 6 } },
+          y: {
+            ticks: {
+              callback: (v) => '$' + Number(v).toLocaleString('en-US'),
+            },
+          },
+        },
+      },
+    });
+
+    const compareChart = new Chart(document.getElementById('compareChart'), {
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Spread (bps)',
+            data: [],
+            backgroundColor: 'rgba(56, 189, 248, 0.75)',
+            yAxisID: 'ySpread',
+          },
+          {
+            label: '+/-10 bps Depth (USD k)',
+            data: [],
+            backgroundColor: 'rgba(16, 185, 129, 0.65)',
+            yAxisID: 'yDepth',
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          ySpread: {
+            type: 'linear',
+            position: 'left',
+            beginAtZero: true,
+            title: { display: true, text: 'Spread (bps)' },
+          },
+          yDepth: {
+            type: 'linear',
+            position: 'right',
+            beginAtZero: true,
+            grid: { drawOnChartArea: false },
+            title: { display: true, text: '+/-10 bps Liquidity (USD k)' },
+          },
+        },
+      },
+    });
+
+    function fmtUsd(value) {
+      if (!Number.isFinite(value)) return '-';
+      if (value >= 1e9) return '$' + (value / 1e9).toFixed(2) + 'B';
+      if (value >= 1e6) return '$' + (value / 1e6).toFixed(2) + 'M';
+      if (value >= 1e3) return '$' + (value / 1e3).toFixed(1) + 'k';
+      return '$' + value.toFixed(2);
+    }
+
+    function updateDepthChart(snapshot) {
+      if (!snapshot || snapshot.status !== 'ok') return;
+
+      const labels = [
+        ...snapshot.bidCurve.map((p) => p.price.toFixed(2)),
+        ...snapshot.askCurve.map((p) => p.price.toFixed(2)),
+      ];
+      const bidData = [
+        ...snapshot.bidCurve.map((p) => Math.round(p.cumulativeUsd)),
+        ...snapshot.askCurve.map(() => null),
+      ];
+      const askData = [
+        ...snapshot.bidCurve.map(() => null),
+        ...snapshot.askCurve.map((p) => Math.round(p.cumulativeUsd)),
+      ];
+
+      depthChart.data.labels = labels;
+      depthChart.data.datasets[0].data = bidData;
+      depthChart.data.datasets[1].data = askData;
+      depthChart.update('none');
+
+      if (Number.isFinite(snapshot.midPrice)) {
+        statMid.textContent = '$' + snapshot.midPrice.toLocaleString('en-US', { maximumFractionDigits: 4 });
+      }
+      if (Number.isFinite(snapshot.spreadBps)) {
+        statSpread.textContent = snapshot.spreadBps.toFixed(2) + ' bps';
+      }
+      if (snapshot.depth10BpsUsd) {
+        const total = snapshot.depth10BpsUsd.bids + snapshot.depth10BpsUsd.asks;
+        statDepth10.textContent = fmtUsd(total);
+      }
+    }
+
+    function pushPriceTick(midPrice, ts) {
+      if (!Number.isFinite(midPrice)) return;
+      const label = new Date(ts || Date.now()).toLocaleTimeString([], {
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      priceLabels.push(label);
+      priceValues.push(midPrice);
+      if (priceLabels.length > 60) {
+        priceLabels.shift();
+        priceValues.shift();
+      }
+      priceChart.update('none');
+    }
+
+    async function loadSingleVenueDepth() {
+      const symbol = symbolSelect.value;
+      const exchange = exchangeSelect.value;
+      if (exchange === 'hyperliquid') {
+        depthSubtitle.textContent = 'Hyperliquid Live WebSocket';
+        return;
+      }
+      depthSubtitle.textContent = exchange.toUpperCase() + ' REST Snapshot';
+      const res = await fetch('/api/depth?exchange=' + encodeURIComponent(exchange) + '&symbol=' + encodeURIComponent(symbol));
+      const snapshot = await res.json();
+      updateDepthChart(snapshot);
+    }
+
+    async function loadComparison() {
+      const symbol = symbolSelect.value;
+      compareSubtitle.textContent = 'Fetching 10 venues...';
+      try {
+        const res = await fetch('/api/compare?symbol=' + encodeURIComponent(symbol));
+        const payload = await res.json();
+        const ok = (payload.exchanges || []).filter((e) => e.status === 'ok');
+        compareChart.data.labels = ok.map((e) => e.exchange);
+        compareChart.data.datasets[0].data = ok.map((e) => Number((e.spreadBps ?? 0).toFixed(3)));
+        compareChart.data.datasets[1].data = ok.map((e) =>
+          Number((((e.depth10BpsUsd?.bids ?? 0) + (e.depth10BpsUsd?.asks ?? 0)) / 1000).toFixed(1)),
+        );
+        compareChart.update();
+        compareSubtitle.textContent = ok.length + '/10 venues live (' + symbol + ')';
+      } catch (err) {
+        compareSubtitle.textContent = 'Comparison failed';
+      }
+    }
+
+    let sse = null;
+    function connectStream() {
+      if (sse) sse.close();
+      priceLabels.length = 0;
+      priceValues.length = 0;
+      priceChart.update('none');
+
+      const symbol = symbolSelect.value;
+      statusDot.classList.remove('live');
+      statusText.textContent = 'Connecting...';
+
+      sse = new EventSource('/api/stream?symbol=' + encodeURIComponent(symbol));
+      sse.addEventListener('ready', () => {
+        statusDot.classList.add('live');
+        statusText.textContent = 'Hyperliquid Live (' + symbol + ')';
+      });
+      sse.addEventListener('depth', (ev) => {
+        const snapshot = JSON.parse(ev.data);
+        if (exchangeSelect.value === 'hyperliquid') {
+          updateDepthChart(snapshot);
+        }
+        pushPriceTick(snapshot.midPrice, snapshot.timestampMs);
+      });
+      sse.addEventListener('ctx', (ev) => {
+        const ctx = JSON.parse(ev.data);
+        if (Number.isFinite(ctx.funding)) {
+          statFunding.textContent = (ctx.funding * 100).toFixed(4) + '%';
+        }
+        if (Number.isFinite(ctx.openInterest) && Number.isFinite(ctx.markPx)) {
+          statOi.textContent = fmtUsd(ctx.openInterest * ctx.markPx);
+        }
+      });
+      sse.addEventListener('error', () => {
+        statusDot.classList.remove('live');
+        statusText.textContent = 'Reconnecting...';
+      });
+    }
+
+    symbolSelect.addEventListener('change', () => {
+      connectStream();
+      loadSingleVenueDepth();
+      loadComparison();
+    });
+    exchangeSelect.addEventListener('change', loadSingleVenueDepth);
+    refreshBtn.addEventListener('click', loadComparison);
+
+    connectStream();
+    loadComparison();
+  </script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{
+  "name": "chartjs-crypto-live",
+  "version": "0.1.0",
+  "description": "Real-time crypto order book depth, mid-price stream, and 10-exchange spread dashboard built with Chart.js v4 and TypeScript.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "chartjs-crypto-live": "./dist/server.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/server.js",
+    "smoke": "node dist/smoke.js"
+  },
+  "keywords": [
+    "chartjs",
+    "chart.js",
+    "hyperliquid",
+    "orderbook",
+    "depth-chart",
+    "crypto",
+    "websocket",
+    "sse",
+    "typescript",
+    "nodejs",
+    "binance",
+    "bybit",
+    "okx",
+    "kraken"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@siebly/hyperliquid-api": "^1.0.5",
+    "binance": "^3.7.0",
+    "bybit-api": "^4.9.0",
+    "okx-api": "^3.2.11",
+    "bitget-api": "^3.3.0",
+    "kucoin-api": "^2.7.0",
+    "gateio-api": "^1.7.0",
+    "coinbase-api": "^1.4.0",
+    "@siebly/kraken-api": "^1.2.0",
+    "@siebly/htx-api": "^1.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  },
+  "files": [
+    "dist",
+    "public"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harbourlark/chartjs-crypto-live.git"
+  },
+  "homepage": "https://github.com/harbourlark/chartjs-crypto-live#readme",
+  "bugs": {
+    "url": "https://github.com/harbourlark/chartjs-crypto-live/issues"
+  }
+}
