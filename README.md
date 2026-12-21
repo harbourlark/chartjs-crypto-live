@@ -109,13 +109,13 @@ All REST and WebSocket calls use the open-source TypeScript exchange SDKs from [
 | Exchange | SDK | Docs & Source |
 | --- | --- | --- |
 | Hyperliquid | [`@siebly/hyperliquid-api`](https://github.com/sieblyio/hyperliquid-api) | [Hyperliquid docs](https://docs.siebly.com/hyperliquid/) |
-| Binance | [`binance`](https://github.com/sieblyio/binance) | [All SDK docs](https://docs.siebly.com/) |
-| Bybit | [`bybit-api`](https://github.com/sieblyio/bybit-api) | [All SDK docs](https://docs.siebly.com/) |
-| OKX | [`okx-api`](https://github.com/sieblyio/okx-api) | [All SDK docs](https://docs.siebly.com/) |
-| Bitget | [`bitget-api`](https://github.com/sieblyio/bitget-api) | [All SDK docs](https://docs.siebly.com/) |
-| KuCoin | [`kucoin-api`](https://github.com/sieblyio/kucoin-api) | [All SDK docs](https://docs.siebly.com/) |
-| Gate.io | [`gateio-api`](https://github.com/sieblyio/gateio-api) | [All SDK docs](https://docs.siebly.com/) |
-| Coinbase | [`coinbase-api`](https://github.com/sieblyio/coinbase-api) | [All SDK docs](https://docs.siebly.com/) |
+| Binance | [`binance`](https://github.com/tiagosiebler/binance) | [All SDK docs](https://docs.siebly.com/) |
+| Bybit | [`bybit-api`](https://github.com/tiagosiebler/bybit-api) | [All SDK docs](https://docs.siebly.com/) |
+| OKX | [`okx-api`](https://github.com/tiagosiebler/okx-api) | [All SDK docs](https://docs.siebly.com/) |
+| Bitget | [`bitget-api`](https://github.com/tiagosiebler/bitget-api) | [All SDK docs](https://docs.siebly.com/) |
+| KuCoin | [`kucoin-api`](https://github.com/tiagosiebler/kucoin-api) | [All SDK docs](https://docs.siebly.com/) |
+| Gate.io | [`gateio-api`](https://github.com/tiagosiebler/gateio-api) | [All SDK docs](https://docs.siebly.com/) |
+| Coinbase | [`coinbase-api`](https://github.com/tiagosiebler/coinbase-api) | [All SDK docs](https://docs.siebly.com/) |
 | Kraken | [`@siebly/kraken-api`](https://github.com/sieblyio/kraken-api) | [All SDK docs](https://docs.siebly.com/) |
 | HTX | [`@siebly/htx-api`](https://github.com/sieblyio/htx-api) | [All SDK docs](https://docs.siebly.com/) |
 
