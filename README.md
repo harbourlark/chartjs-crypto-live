@@ -152,15 +152,15 @@ All REST and WebSocket calls use the open-source TypeScript exchange SDKs from [
 | Exchange | SDK | Docs & Source |
 | --- | --- | --- |
 | Hyperliquid | [`@siebly/hyperliquid-api`](https://github.com/sieblyio/hyperliquid-api) | [Hyperliquid docs](https://docs.siebly.com/hyperliquid/) |
-| Binance | [`binance`](https://github.com/tiagosiebler/binance) | [All SDK docs](https://docs.siebly.com/) |
-| Bybit | [`bybit-api`](https://github.com/tiagosiebler/bybit-api) | [All SDK docs](https://docs.siebly.com/) |
-| OKX | [`okx-api`](https://github.com/tiagosiebler/okx-api) | [All SDK docs](https://docs.siebly.com/) |
-| Bitget | [`bitget-api`](https://github.com/tiagosiebler/bitget-api) | [All SDK docs](https://docs.siebly.com/) |
-| KuCoin | [`kucoin-api`](https://github.com/tiagosiebler/kucoin-api) | [All SDK docs](https://docs.siebly.com/) |
-| Gate.io | [`gateio-api`](https://github.com/tiagosiebler/gateio-api) | [All SDK docs](https://docs.siebly.com/) |
-| Coinbase | [`coinbase-api`](https://github.com/tiagosiebler/coinbase-api) | [All SDK docs](https://docs.siebly.com/) |
-| Kraken | [`@siebly/kraken-api`](https://github.com/sieblyio/kraken-api) | [All SDK docs](https://docs.siebly.com/) |
-| HTX | [`@siebly/htx-api`](https://github.com/sieblyio/htx-api) | [All SDK docs](https://docs.siebly.com/) |
+| Binance | [`binance`](https://github.com/sieblyio/binance) | [docs.siebly.com/binance/](https://docs.siebly.com/binance/) |
+| Bybit | [`bybit-api`](https://github.com/sieblyio/bybit-api) | [docs.siebly.com/bybit/](https://docs.siebly.com/bybit/) |
+| OKX | [`okx-api`](https://github.com/sieblyio/okx-api) | [docs.siebly.com/okx/](https://docs.siebly.com/okx/) |
+| Bitget | [`bitget-api`](https://github.com/sieblyio/bitget-api) | [docs.siebly.com/bitget/](https://docs.siebly.com/bitget/) |
+| KuCoin | [`kucoin-api`](https://github.com/sieblyio/kucoin-api) | [docs.siebly.com/kucoin/](https://docs.siebly.com/kucoin/) |
+| Gate.io | [`gateio-api`](https://github.com/sieblyio/gateio-api) | [docs.siebly.com/gateio/](https://docs.siebly.com/gateio/) |
+| Coinbase | [`coinbase-api`](https://github.com/sieblyio/coinbase-api) | [docs.siebly.com/coinbase/](https://docs.siebly.com/coinbase/) |
+| Kraken | [`@siebly/kraken-api`](https://github.com/sieblyio/kraken-api) | [docs.siebly.com/kraken/](https://docs.siebly.com/kraken/) |
+| HTX | [`@siebly/htx-api`](https://github.com/sieblyio/htx-api) | [docs.siebly.com/htx/](https://docs.siebly.com/htx/) |
 
 ## Tests
 

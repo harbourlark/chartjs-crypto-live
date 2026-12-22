@@ -61,7 +61,7 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "@siebly/hyperliquid-api": "^1.0.5",
+    "@siebly/hyperliquid-api": "^1.1.0",
     "binance": "^3.7.0",
     "bybit-api": "^4.9.0",
     "okx-api": "^3.2.11",
