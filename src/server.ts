@@ -14,9 +14,19 @@ import { buildDepthSnapshot } from './depth.js';
 import {
   fetchAllExchangeDepths,
   fetchExchangeOrderBook,
+  fetchHyperliquidFundingSnapshots,
+  fetchOrderBooksForExchanges,
   isExchangeId,
   tryNormaliseBaseAsset,
 } from './exchanges.js';
+import {
+  buildChartJsFundingDataset,
+  buildChartJsImbalanceDataset,
+  buildChartJsSpreadDataset,
+  computeOrderBookImbalance,
+  rankHyperliquidFundingExtremes,
+  summariseCrossExchangeSpread,
+} from './analytics.js';
 import { ALL_EXCHANGES, type ExchangeId } from './types.js';
 
 export interface ServerOptions {
@@ -45,9 +55,9 @@ function readPackageVersion(): string {
     const __dirname = path.dirname(fileURLToPath(import.meta.url));
     const pkgRaw = readFileSync(path.resolve(__dirname, '../package.json'), 'utf8');
     const parsed = JSON.parse(pkgRaw) as { version?: string };
-    return parsed.version ?? '0.1.1';
+    return parsed.version ?? '0.2.0';
   } catch {
-    return '0.1.1';
+    return '0.2.0';
   }
 }
 
@@ -106,6 +116,61 @@ function parseDepthParam(raw: string | null): { ok: true; depth: number } | { ok
     return { ok: false, error: `Invalid depth parameter: "${raw}" (expected an integer between 1 and 500)` };
   }
   return { ok: true, depth };
+}
+
+function parseBoundedIntParam(
+  raw: string | null,
+  name: string,
+  fallback: number,
+  min: number,
+  max: number,
+): { ok: true; value: number } | { ok: false; error: string } {
+  if (raw === null) return { ok: true, value: fallback };
+  const message = `Invalid ${name} parameter: "${raw}" (expected an integer between ${min} and ${max})`;
+  if (!/^\d+$/.test(raw.trim())) return { ok: false, error: message };
+  const value = Number.parseInt(raw.trim(), 10);
+  if (value < min || value > max) return { ok: false, error: message };
+  return { ok: true, value };
+}
+
+function parsePositiveNumberParam(
+  raw: string | null,
+  name: string,
+  max: number,
+): { ok: true; value: number | undefined } | { ok: false; error: string } {
+  if (raw === null) return { ok: true, value: undefined };
+  const message = `Invalid ${name} parameter: "${raw}" (expected a number greater than 0 and at most ${max})`;
+  const value = Number(raw.trim());
+  if (raw.trim() === '' || !Number.isFinite(value) || value <= 0 || value > max) {
+    return { ok: false, error: message };
+  }
+  return { ok: true, value };
+}
+
+function parseExchangeListParam(
+  raw: string | null,
+): { ok: true; exchanges: ExchangeId[] } | { ok: false; error: string } {
+  if (raw === null || raw.trim().toLowerCase() === 'all') {
+    return { ok: true, exchanges: [...ALL_EXCHANGES] };
+  }
+  const tokens = raw
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter((s) => s.length > 0);
+  if (tokens.length === 0) {
+    return {
+      ok: false,
+      error: `exchanges parameter cannot be empty. Supported: ${ALL_EXCHANGES.join(', ')}`,
+    };
+  }
+  const unknown = tokens.filter((t) => !isExchangeId(t));
+  if (unknown.length > 0) {
+    return {
+      ok: false,
+      error: `Unknown exchange(s): ${unknown.join(', ')}. Supported: ${ALL_EXCHANGES.join(', ')}`,
+    };
+  }
+  return { ok: true, exchanges: Array.from(new Set(tokens as ExchangeId[])) };
 }
 
 function parseCliArgs(argv: string[]): ServerOptions {
@@ -370,7 +435,111 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
         return;
       }
 
+      if (reqUrl.pathname === '/api/analytics/imbalance') {
+        const rawExchange = reqUrl.searchParams.get('exchange');
+        let exchange: ExchangeId = 'hyperliquid';
+        if (rawExchange !== null) {
+          const lowered = rawExchange.trim().toLowerCase();
+          if (!isExchangeId(lowered)) {
+            sendJson(res, 400, {
+              error: `Unknown exchange "${rawExchange}". Supported: ${ALL_EXCHANGES.join(', ')}`,
+            });
+            return;
+          }
+          exchange = lowered;
+        }
+
+        const symResult = parseSymbolParam(reqUrl.searchParams.get('symbol'));
+        if (!symResult.ok) {
+          sendJson(res, 400, { error: symResult.error });
+          return;
+        }
+
+        const levelsResult = parseBoundedIntParam(reqUrl.searchParams.get('levels'), 'levels', 10, 1, 500);
+        if (!levelsResult.ok) {
+          sendJson(res, 400, { error: levelsResult.error });
+          return;
+        }
+
+        const bandResult = parsePositiveNumberParam(reqUrl.searchParams.get('bpsBand'), 'bpsBand', 1000);
+        if (!bandResult.ok) {
+          sendJson(res, 400, { error: bandResult.error });
+          return;
+        }
+
+        const book = await fetchExchangeOrderBook(
+          exchange,
+          symResult.symbol,
+          Math.max(levelsResult.value, 50),
+          options.testnet,
+        );
+        const imbalance = computeOrderBookImbalance(book, {
+          levels: levelsResult.value,
+          bpsBand: bandResult.value,
+        });
+        if (imbalance.status === 'empty') {
+          sendJson(res, 502, { error: `Empty order book returned for ${symResult.symbol} on ${exchange}` });
+          return;
+        }
+        sendJson(res, 200, {
+          ...imbalance,
+          chartData: buildChartJsImbalanceDataset(imbalance),
+        });
+        return;
+      }
+
+      if (reqUrl.pathname === '/api/analytics/spread') {
+        const symResult = parseSymbolParam(reqUrl.searchParams.get('symbol'));
+        if (!symResult.ok) {
+          sendJson(res, 400, { error: symResult.error });
+          return;
+        }
+
+        const exchangesResult = parseExchangeListParam(reqUrl.searchParams.get('exchanges'));
+        if (!exchangesResult.ok) {
+          sendJson(res, 400, { error: exchangesResult.error });
+          return;
+        }
+
+        const results = await fetchOrderBooksForExchanges(
+          symResult.symbol,
+          exchangesResult.exchanges,
+          50,
+          options.testnet,
+        );
+        const books = results.flatMap((r) => (r.book ? [r.book] : []));
+        const errors = results
+          .filter((r) => !r.book)
+          .map((r) => ({ exchange: r.exchange, error: r.error ?? 'Unknown error' }));
+        const summary = summariseCrossExchangeSpread(books);
+        sendJson(res, 200, {
+          ...summary,
+          errors,
+          chartData: buildChartJsSpreadDataset(summary),
+        });
+        return;
+      }
+
+      if (reqUrl.pathname === '/api/analytics/hyperliquid/funding-extremes') {
+        const limitResult = parseBoundedIntParam(reqUrl.searchParams.get('limit'), 'limit', 10, 1, 50);
+        if (!limitResult.ok) {
+          sendJson(res, 400, { error: limitResult.error });
+          return;
+        }
+
+        const snapshots = await fetchHyperliquidFundingSnapshots(options.testnet);
+        const funding = rankHyperliquidFundingExtremes(snapshots, limitResult.value);
+        sendJson(res, 200, {
+          testnet: options.testnet,
+          timestampMs: Date.now(),
+          ...funding,
+          chartData: buildChartJsFundingDataset(funding),
+        });
+        return;
+      }
+
       sendJson(res, 404, { error: 'Not found' });
+
     } catch (err) {
       sendJson(res, 502, { error: formatErrorMessage(err) });
     }

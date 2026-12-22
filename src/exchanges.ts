@@ -331,3 +331,80 @@ export async function fetchAllExchangeDepths(
     exchanges: snapshots,
   };
 }
+
+export interface HyperliquidFundingSnapshot {
+  coin: string;
+  funding: number | null;
+  markPx: number | null;
+  midPx: number | null;
+  openInterest: number | null;
+  dayNtlVlm: number | null;
+  isDelisted: boolean;
+}
+
+function toNullableNumber(value: string | null | undefined): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Fetch per-market funding snapshots for every Hyperliquid perpetual via the
+ * lazy Siebly @siebly/hyperliquid-api REST client (metaAndAssetCtxs).
+ */
+export async function fetchHyperliquidFundingSnapshots(
+  testnet = false,
+): Promise<HyperliquidFundingSnapshot[]> {
+  const client = getHyperliquidClient(testnet);
+  const [meta, contexts] = await client.getPerpAssetContexts();
+  const snapshots: HyperliquidFundingSnapshot[] = [];
+
+  meta.universe.forEach((asset, index) => {
+    const ctx = contexts[index];
+    if (!ctx) return;
+    snapshots.push({
+      coin: asset.name,
+      funding: toNullableNumber(ctx.funding),
+      markPx: toNullableNumber(ctx.markPx),
+      midPx: toNullableNumber(ctx.midPx),
+      openInterest: toNullableNumber(ctx.openInterest),
+      dayNtlVlm: toNullableNumber(ctx.dayNtlVlm),
+      isDelisted: asset.isDelisted === true,
+    });
+  });
+
+  return snapshots;
+}
+
+export interface ExchangeOrderBookResult {
+  exchange: ExchangeId;
+  book?: NormalizedOrderBook;
+  error?: string;
+}
+
+/**
+ * Fetch normalised L2 order books from several venues concurrently, isolating
+ * per-venue errors so one failing exchange does not fail the whole batch.
+ */
+export async function fetchOrderBooksForExchanges(
+  rawSymbol: string,
+  exchanges: readonly ExchangeId[] = ALL_EXCHANGES,
+  depth = 50,
+  testnet = false,
+): Promise<ExchangeOrderBookResult[]> {
+  const symbol = tryNormaliseBaseAsset(rawSymbol);
+  if (!symbol) {
+    throw new Error('Invalid base asset symbol: "' + rawSymbol + '"');
+  }
+  const uniqueExchanges = Array.from(new Set(exchanges));
+  return Promise.all(
+    uniqueExchanges.map(async (exchange): Promise<ExchangeOrderBookResult> => {
+      try {
+        const book = await fetchExchangeOrderBook(exchange, symbol, depth, testnet);
+        return { exchange, book };
+      } catch (err) {
+        return { exchange, error: err instanceof Error ? err.message : String(err) };
+      }
+    }),
+  );
+}
