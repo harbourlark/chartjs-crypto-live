@@ -55,7 +55,14 @@
     "gateio",
     "coinbase",
     "kraken",
-    "htx"
+    "htx",
+    "hyperliquid api",
+    "hyperliquid sdk",
+    "hyperliquid typescript sdk",
+    "hyperliquid javascript sdk",
+    "binance api",
+    "binance typescript sdk",
+    "crypto exchange api"
   ],
   "engines": {
     "node": ">=20.0.0"
@@ -82,7 +89,8 @@
     "README.md",
     "LICENSE",
     "SECURITY.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "llms.txt"
   ],
   "repository": {
     "type": "git",
