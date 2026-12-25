@@ -1,5 +1,6 @@
 # chartjs-crypto-live
 
+[![npm version](https://img.shields.io/npm/v/chartjs-crypto-live.svg)](https://www.npmjs.com/package/chartjs-crypto-live)
 [![CI](https://github.com/harbourlark/chartjs-crypto-live/actions/workflows/ci.yml/badge.svg)](https://github.com/harbourlark/chartjs-crypto-live/actions/workflows/ci.yml)
 [![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
